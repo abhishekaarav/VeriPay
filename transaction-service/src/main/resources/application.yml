@@ -1,0 +1,65 @@
+server:
+  port: 8082
+  tomcat:
+    threads:
+      max: 24
+      min-spare: 2
+spring:
+  application:
+    name: transaction-service
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: veripay-transaction-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      max-poll-records: 10
+    listener:
+      ack-mode: record
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 10000
+        request.timeout.ms: 5000
+        max.block.ms: 5000
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      timeout: 2s
+      repositories:
+        enabled: false
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:veripay}
+    username: ${POSTGRES_USER:veripay}
+    password: ${POSTGRES_PASSWORD}
+    hikari:
+      maximum-pool-size: 6
+      minimum-idle: 1
+      connection-init-sql: SET search_path TO payments, public
+  flyway:
+    default-schema: payments
+    schemas: payments
+veripay:
+  wallet-url: ${WALLET_URL:http://localhost:8081}
+  daily-limit: ${DAILY_LIMIT_INR:100000.00}
+  time-zone: ${PAYMENTS_TIME_ZONE:Asia/Kolkata}
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 10
+    initial-instance-info-replication-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    health-check-url-path: /actuator/health
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

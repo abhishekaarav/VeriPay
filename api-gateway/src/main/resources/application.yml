@@ -28,7 +28,7 @@ spring:
             - id: transactions
               uri: lb://transaction-service
               predicates:
-                - Path=/api/transactions/**
+                - Path=/api/transactions/**,/api/splits/**,/api/requests/**,/api/autopay/**,/api/disputes/**
             - id: fraud
               uri: lb://fraud-detection-service
               predicates:

@@ -15,6 +15,10 @@
         <module>discovery-server</module>
         <module>api-gateway</module>
         <module>user-wallet-service</module>
+        <module>payment-common</module>
+        <module>transaction-service</module>
+        <module>fraud-detection-service</module>
+        <module>notification-service</module>
     </modules>
 
     <properties>
