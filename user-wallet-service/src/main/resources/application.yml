@@ -1,0 +1,52 @@
+server:
+  port: 8081
+  error:
+    include-message: never
+spring:
+  application:
+    name: user-wallet-service
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:veripay}
+    username: ${POSTGRES_USER:veripay}
+    password: ${POSTGRES_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      timeout: 2s
+      repositories:
+        enabled: false
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 10
+    initial-instance-info-replication-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    health-check-url-path: /actuator/health
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+veripay:
+  access-ttl: ${JWT_EXPIRATION_MS:900000}ms
+  refresh-ttl: ${JWT_REFRESH_EXPIRATION_MS:604800000}ms
+  otp:
+    length: ${OTP_LENGTH:6}
+    expiry-seconds: ${OTP_EXPIRY_SECONDS:300}
+    max-attempts: ${OTP_MAX_ATTEMPTS:5}
+    mock-delivery: ${OTP_MOCK_DELIVERY:false}
+  mock-funds-enabled: ${MOCK_FUNDS_ENABLED:false}

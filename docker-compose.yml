@@ -3,7 +3,7 @@ name: veripay
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    profiles: [infra]
+    profiles: [infra, core]
     mem_limit: 512m
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-veripay}
@@ -46,7 +46,7 @@ services:
 
   redis:
     image: redis:7.4-alpine
-    profiles: [infra]
+    profiles: [infra, core]
     mem_limit: 256m
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
@@ -100,6 +100,91 @@ services:
       interval: 15s
       timeout: 5s
       retries: 6
+      start_period: 90s
+
+  discovery-server:
+    profiles: [core]
+    build:
+      context: .
+      dockerfile: discovery-server/Dockerfile
+    mem_limit: 512m
+    environment:
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC
+    ports:
+      - "127.0.0.1:8761:8761"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8761/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 90s
+
+  user-wallet-service:
+    profiles: [core]
+    build:
+      context: .
+      dockerfile: user-wallet-service/Dockerfile
+    mem_limit: 640m
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx384m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-veripay}
+      POSTGRES_USER: ${POSTGRES_USER:-veripay}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-900000}
+      JWT_REFRESH_EXPIRATION_MS: ${JWT_REFRESH_EXPIRATION_MS:-604800000}
+      OTP_LENGTH: ${OTP_LENGTH:-6}
+      OTP_EXPIRY_SECONDS: ${OTP_EXPIRY_SECONDS:-300}
+      OTP_MAX_ATTEMPTS: ${OTP_MAX_ATTEMPTS:-5}
+      OTP_MOCK_DELIVERY: ${OTP_MOCK_DELIVERY:-false}
+      MOCK_FUNDS_ENABLED: ${MOCK_FUNDS_ENABLED:-false}
+    ports:
+      - "127.0.0.1:8081:8081"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 120s
+
+  api-gateway:
+    profiles: [core]
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    mem_limit: 512m
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:-}
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      RATE_LIMIT_PER_SECOND: ${RATE_LIMIT_PER_SECOND:-5}
+      RATE_LIMIT_BURST: ${RATE_LIMIT_BURST:-15}
+    ports:
+      - "127.0.0.1:${API_GATEWAY_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
       start_period: 90s
 
 configs:
