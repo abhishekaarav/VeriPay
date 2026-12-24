@@ -1,0 +1,54 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Java and Maven
+target/
+*.class
+*.jar
+!**/.mvn/wrapper/maven-wrapper.jar
+*.war
+*.ear
+dependency-reduced-pom.xml
+pom.xml.versionsBackup
+.mvn/timing.properties
+hs_err_pid*
+replay_pid*
+
+# Node and React
+node_modules/
+dist/
+build/
+coverage/
+.next/
+.vite/
+.cache/
+.eslintcache
+*.tsbuildinfo
+*.local
+
+# Docker local overrides and bind mounts
+.docker/
+docker-compose.override.yml
+docker-compose.override.yaml
+compose.override.yml
+compose.override.yaml
+docker-data/
+.docker-data/
+
+# Logs, editors and OS metadata
+*.log
+logs/
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db
