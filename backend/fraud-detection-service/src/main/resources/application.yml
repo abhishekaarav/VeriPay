@@ -1,0 +1,62 @@
+server:
+  port: 8083
+  tomcat:
+    threads:
+      max: 24
+      min-spare: 2
+spring:
+  application:
+    name: fraud-detection-service
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: veripay-fraud-detection-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      max-poll-records: 10
+    listener:
+      ack-mode: record
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 10000
+        request.timeout.ms: 5000
+        max.block.ms: 5000
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      timeout: 2s
+      repositories:
+        enabled: false
+    mongodb:
+      host: ${MONGO_HOST:localhost}
+      port: ${MONGO_PORT:27017}
+      database: ${MONGO_INITDB_DATABASE:veripay}
+      authentication-database: admin
+      username: ${MONGO_INITDB_ROOT_USERNAME:veripay}
+      password: ${MONGO_INITDB_ROOT_PASSWORD}
+      auto-index-creation: true
+      uuid-representation: standard
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 10
+    initial-instance-info-replication-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    health-check-url-path: /actuator/health
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+veripay:
+  ml-url: ${FRAUD_ML_URL:http://localhost:8086}
+  zone: ${PAYMENTS_TIME_ZONE:Asia/Kolkata}

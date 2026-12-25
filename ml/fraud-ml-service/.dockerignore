@@ -1,0 +1,10 @@
+**
+!requirements*.txt
+!app/
+!app/**
+!training/
+!training/**
+!tests/
+!tests/**
+**/__pycache__/
+**/*.pyc

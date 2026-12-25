@@ -107,7 +107,7 @@ services:
     profiles: [core, ai]
     build:
       context: .
-      dockerfile: discovery-server/Dockerfile
+      dockerfile: backend/discovery-server/Dockerfile
     mem_limit: 512m
     environment:
       JAVA_TOOL_OPTIONS: -Xms32m -Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -XX:TieredStopAtLevel=1
@@ -124,7 +124,7 @@ services:
     profiles: [core, ai]
     build:
       context: .
-      dockerfile: user-wallet-service/Dockerfile
+      dockerfile: backend/user-wallet-service/Dockerfile
     mem_limit: 640m
     depends_on:
       discovery-server:
@@ -163,7 +163,7 @@ services:
     profiles: [core, ai]
     build:
       context: .
-      dockerfile: api-gateway/Dockerfile
+      dockerfile: backend/api-gateway/Dockerfile
     mem_limit: 512m
     depends_on:
       discovery-server:
@@ -192,7 +192,7 @@ services:
     profiles: [core]
     build:
       context: .
-      dockerfile: transaction-service/Dockerfile
+      dockerfile: backend/transaction-service/Dockerfile
     mem_limit: 448m
     depends_on:
       discovery-server:
@@ -232,7 +232,7 @@ services:
     profiles: [core]
     build:
       context: .
-      dockerfile: fraud-detection-service/Dockerfile
+      dockerfile: backend/fraud-detection-service/Dockerfile
     mem_limit: 448m
     depends_on:
       discovery-server:
@@ -250,6 +250,8 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       REDIS_HOST: redis
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+      FRAUD_ML_URL: http://fraud-ml-service:8086
+      PAYMENTS_TIME_ZONE: ${PAYMENTS_TIME_ZONE:-Asia/Kolkata}
       MONGO_HOST: mongodb
       MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE:-veripay}
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-veripay}
@@ -267,7 +269,7 @@ services:
     profiles: [core]
     build:
       context: .
-      dockerfile: notification-service/Dockerfile
+      dockerfile: backend/notification-service/Dockerfile
     mem_limit: 448m
     depends_on:
       discovery-server:
@@ -297,9 +299,8 @@ services:
   genai-service:
     profiles: [ai]
     build:
-      context: .
-      dockerfile: genai-service/Dockerfile
-    mem_limit: 448m
+      context: ./ai/genai-service
+    mem_limit: 192m
     depends_on:
       discovery-server:
         condition: service_healthy
@@ -310,7 +311,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
-      JAVA_TOOL_OPTIONS: -Xms32m -Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      EUREKA_HOSTNAME: genai-service
       EUREKA_URL: http://discovery-server:8761/eureka/
       JWT_SECRET: ${JWT_SECRET:-}
       POSTGRES_HOST: postgres
@@ -335,11 +336,25 @@ services:
     ports:
       - "127.0.0.1:8085:8085"
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8085/actuator/health"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8085/health', timeout=5)"]
       interval: 20s
       timeout: 8s
       retries: 10
-      start_period: 180s
+      start_period: 30s
+
+  fraud-ml-service:
+    profiles: [ai]
+    build:
+      context: ./ml/fraud-ml-service
+    mem_limit: 320m
+    ports:
+      - "127.0.0.1:8086:8086"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8086/health', timeout=5)"]
+      interval: 20s
+      timeout: 8s
+      retries: 8
+      start_period: 45s
 
 configs:
   enable-pgvector:

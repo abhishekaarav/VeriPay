@@ -52,3 +52,17 @@ logs/
 .settings/
 .DS_Store
 Thumbs.db
+
+# Python services and locally trained models
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+.venv-*/
+.uv-cache/
+.coverage
+htmlcov/
+*.egg-info/
+ml/fraud-ml-service/artifacts/
+*.joblib
