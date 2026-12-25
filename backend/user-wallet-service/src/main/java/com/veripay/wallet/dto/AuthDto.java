@@ -15,6 +15,10 @@ public final class AuthDto {
                     @NotBlank @Size(min = 8, max = 72) String password,
                     @Pattern(regexp = Vpa.PATTERN) String vpa) {}
 
+    public record Google(@NotBlank @Size(max = 8192) String credential) {}
+
+    public record Profile(String name, boolean mpinSet) {}
+
     public record Login(@NotBlank @Email @Size(max = 254) String email,
                  @NotBlank @Size(max = 72) String password) {}
 

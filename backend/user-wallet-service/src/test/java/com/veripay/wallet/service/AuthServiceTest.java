@@ -92,6 +92,26 @@ class AuthServiceTest {
     }
 
     @Test
+    void googleLoginDoesNotLinkAccountsByEmail() {
+        var account = new GoogleIdentity.Account("subject", "existing@example.test", "Existing");
+        when(users.existsByEmail(account.email())).thenReturn(true);
+        assertThatThrownBy(() -> auth.google(account)).isInstanceOf(ApiException.class);
+        verifyNoInteractions(tokens);
+        verify(users, never()).save(any());
+    }
+
+    @Test
+    void googleLoginUsesVerifiedSubjectAndRejectsDisabledProvider() {
+        assertThatThrownBy(() -> new GoogleIdentity("").verify("untrusted")).isInstanceOf(ApiException.class);
+        var account = new GoogleIdentity.Account("subject", "email@example.test", "User");
+        var user = mock(User.class);
+        when(users.findByGoogleSubject("subject")).thenReturn(Optional.of(user));
+        auth.google(account);
+        verify(tokens).issue(user);
+        verifyNoInteractions(wallets);
+    }
+
+    @Test
     void generatedVpasAreDistinctAndValidForNonAsciiNames() {
         assertThat(Vpa.generate("नाम")).matches(Vpa.PATTERN).isNotEqualTo(Vpa.generate("नाम"));
         assertThat(Vpa.generate("a".repeat(80))).matches(Vpa.PATTERN);

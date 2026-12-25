@@ -26,6 +26,9 @@ public class User {
     @Column(nullable = false, length = 60)
     private String passwordHash;
 
+    @Column(unique = true)
+    private String googleSubject;
+
     @Column(length = 60)
     private String mpinHash;
 
@@ -43,6 +46,16 @@ public class User {
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = Role.ROLE_USER;
+    }
+
+    public static User fromGoogle(String name, String email, String passwordHash, String subject) {
+        User user = new User(name, email, passwordHash);
+        user.googleSubject = subject;
+        return user;
+    }
+
+    public String name() {
+        return name;
     }
 
     public UUID id() {

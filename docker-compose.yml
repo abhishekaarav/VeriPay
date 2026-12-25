@@ -143,6 +143,7 @@ services:
       REDIS_HOST: redis
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
       JWT_SECRET: ${JWT_SECRET:-}
+      GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-900000}
       JWT_REFRESH_EXPIRATION_MS: ${JWT_REFRESH_EXPIRATION_MS:-604800000}
       OTP_LENGTH: ${OTP_LENGTH:-6}
@@ -355,6 +356,23 @@ services:
       timeout: 8s
       retries: 8
       start_period: 45s
+
+  frontend:
+    profiles: [frontend]
+    build:
+      context: ./frontend
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+        VITE_ENABLE_DEMO: ${VITE_ENABLE_DEMO:-true}
+        VITE_OTP_LENGTH: ${OTP_LENGTH:-6}
+    mem_limit: 64m
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
 
 configs:
   enable-pgvector:

@@ -1,6 +1,7 @@
 package com.veripay.wallet.service;
 
 import com.veripay.wallet.dto.AuthDto.Login;
+import com.veripay.wallet.dto.AuthDto.Profile;
 import com.veripay.wallet.dto.AuthDto.Register;
 import com.veripay.wallet.dto.AuthDto.Registered;
 import com.veripay.wallet.dto.AuthDto.Tokens;
@@ -54,6 +55,24 @@ public class AuthService {
             throw ApiException.unauthorized();
         }
         return tokens.issue(user.get());
+    }
+
+    public Profile profile(UUID id) {
+        var user = users.findById(id).orElseThrow(ApiException::unauthorized);
+        return new Profile(user.name(), user.mpinHash() != null);
+    }
+
+    public Tokens google(GoogleIdentity.Account account) {
+        var user = users.findByGoogleSubject(account.subject()).orElseGet(() -> {
+            if (users.existsByEmail(account.email())) {
+                throw ApiException.conflict();
+            }
+            var saved = users.save(User.fromGoogle(account.name(), account.email(),
+                    encoder.encode(UUID.randomUUID().toString()), account.subject()));
+            wallets.saveAndFlush(new Wallet(saved.id(), Vpa.generate(account.name())));
+            return saved;
+        });
+        return tokens.issue(user);
     }
 
     public Tokens refresh(String refreshToken) {
