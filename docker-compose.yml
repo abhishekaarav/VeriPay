@@ -3,7 +3,7 @@ name: veripay
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    profiles: [infra, core]
+    profiles: [infra, core, ai]
     mem_limit: 512m
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-veripay}
@@ -46,7 +46,7 @@ services:
 
   redis:
     image: redis:7.4-alpine
-    profiles: [infra, core]
+    profiles: [infra, core, ai]
     mem_limit: 256m
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
@@ -104,7 +104,7 @@ services:
       start_period: 90s
 
   discovery-server:
-    profiles: [core]
+    profiles: [core, ai]
     build:
       context: .
       dockerfile: discovery-server/Dockerfile
@@ -121,7 +121,7 @@ services:
       start_period: 90s
 
   user-wallet-service:
-    profiles: [core]
+    profiles: [core, ai]
     build:
       context: .
       dockerfile: user-wallet-service/Dockerfile
@@ -160,7 +160,7 @@ services:
       start_period: 120s
 
   api-gateway:
-    profiles: [core]
+    profiles: [core, ai]
     build:
       context: .
       dockerfile: api-gateway/Dockerfile
@@ -289,6 +289,53 @@ services:
       - "127.0.0.1:8084:8084"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8084/actuator/health"]
+      interval: 20s
+      timeout: 8s
+      retries: 10
+      start_period: 180s
+
+  genai-service:
+    profiles: [ai]
+    build:
+      context: .
+      dockerfile: genai-service/Dockerfile
+    mem_limit: 448m
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      JAVA_TOOL_OPTIONS: -Xms32m -Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-}
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-veripay}
+      POSTGRES_USER: ${POSTGRES_USER:-veripay}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+      WALLET_URL: http://user-wallet-service:8081
+      TRANSACTION_URL: http://transaction-service:8082
+      FRAUD_URL: http://fraud-detection-service:8083
+      DAILY_LIMIT_INR: ${DAILY_LIMIT_INR:-100000.00}
+      PAYMENTS_TIME_ZONE: ${PAYMENTS_TIME_ZONE:-Asia/Kolkata}
+      OTP_EXPIRY_SECONDS: ${OTP_EXPIRY_SECONDS:-300}
+      GENAI_CACHE_TTL_SECONDS: ${GENAI_CACHE_TTL_SECONDS:-600}
+      GENAI_PROVIDER: ${GENAI_PROVIDER:-local}
+      GENAI_MODEL: ${GENAI_MODEL:-llama3.2:1b}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_API_KEY: ${OLLAMA_API_KEY:-}
+      GENAI_BASE_URL: ${GENAI_BASE_URL:-}
+      GENAI_API_KEY: ${GENAI_API_KEY:-}
+    ports:
+      - "127.0.0.1:8085:8085"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8085/actuator/health"]
       interval: 20s
       timeout: 8s
       retries: 10

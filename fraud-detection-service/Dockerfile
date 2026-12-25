@@ -9,6 +9,7 @@ COPY payment-common/pom.xml payment-common/
 COPY transaction-service/pom.xml transaction-service/
 COPY fraud-detection-service/pom.xml fraud-detection-service/
 COPY notification-service/pom.xml notification-service/
+COPY genai-service/pom.xml genai-service/
 COPY payment-common/src payment-common/src
 COPY fraud-detection-service/src/main fraud-detection-service/src/main
 RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -ntp -pl fraud-detection-service -am package -DskipTests

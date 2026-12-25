@@ -36,7 +36,7 @@ spring:
             - id: genai
               uri: lb://genai-service
               predicates:
-                - Path=/api/genai/**
+                - Path=/api/v1/ai/**
             - id: notifications
               uri: lb://notification-service
               predicates:

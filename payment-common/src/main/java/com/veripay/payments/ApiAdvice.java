@@ -15,7 +15,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
-class ApiAdvice {
+public class ApiAdvice {
     private static final Logger LOG = LoggerFactory.getLogger(ApiAdvice.class);
 
     @ExceptionHandler(ApiError.class)

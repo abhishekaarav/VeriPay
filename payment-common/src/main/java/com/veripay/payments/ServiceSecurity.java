@@ -26,7 +26,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
-class ServiceSecurity {
+public class ServiceSecurity {
     @Bean
     Clock clock() {
         return Clock.systemUTC();
